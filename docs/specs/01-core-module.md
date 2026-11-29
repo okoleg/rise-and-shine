@@ -67,7 +67,7 @@ def get_due_events(
 
 An alarm is **due** when it is enabled and one of its occurrences falls inside the half-open window `(now - window, now]`.
 - An occurrence is the alarm's `time` on a calendar date whose weekday is in `repeat_days` (or any date if `repeat_days` is empty).
-- Both today's and yesterday's occurrence are checked, so a window that crosses midnight works. For example, an alarm at `23:59` on Sunday with `now` = Monday `00:00:30` is due, and the weekday check uses Sunday.
+- Both today's and yesterday's occurrence are checked, so a window that crosses midnight works. For example, an alarm at `23:59` on Sunday with `now` = Monday `00:00:30` and a 2-minute window is due, and the weekday check uses Sunday.
 - An alarm whose time is **exactly** `now` is due. One at exactly `now - window` is not, so a caller polling every `window` gets each event only once.
 - Events are returned sorted by `scheduled_at`, then by `alarm_id`.
 - `window` must be positive, or the function raises `ValueError`.
