@@ -1,0 +1,67 @@
+# AGENTS.md — Rise & Shine
+
+## Product
+
+Rise & Shine is a local family alarm and reminder AI agent for kids. It runs on a laptop, wakes kids on a schedule and speaks friendly, personalized reminder phrases.
+
+**Track:** Track 2 — Local-First Desktop / Ambient AI Companion
+
+Example behavior: at 07:00 the agent says: "Good morning, Sam! Time to get up — pancakes are waiting!"
+
+## Tech Stack
+
+- Backend: Python + FastAPI (runs directly on the laptop, needs speaker access)
+- Package manager: uv (dependencies in `pyproject.toml`)
+- Frontend: React + TypeScript + Vite (admin dashboard)
+- Database: SQLite now (sqlite-vec for vectors), Postgres possible later
+- DB access: SQLAlchemy + repository layer only
+- AI: local Ollama first; cloud API (Claude/OpenAI) as optional backup
+- Voice: free offline text-to-speech on the laptop; cloud voices maybe later
+- Quality: ruff (lint), mypy (types), pytest (tests)
+
+## Folder Map
+
+One repo, backend and frontend side by side:
+
+- `backend/app/api/` — FastAPI routes (HTTP layer only, no business logic)
+- `backend/app/core/` — business logic (scheduler, phrase generator)
+- `backend/app/repository/` — the ONLY place that talks to the database. Table definitions live in `backend/app/models/` (SQLAlchemy models, e.g. Alarm, Kid, Fact); schema changes go through Alembic migrations in `backend/migrations/` (e.g. adding a `quiet_hours` column = a new migration, never a manual table edit)
+- `backend/app/services/` — voice/sound, LLM client, Telegram (later)
+- `backend/tests/` — pytest tests
+- `frontend/` — React dashboard. Inside `frontend/src`: `pages/` (one per screen: Activity, Upcoming, Knowledge base, Status, Settings), `components/` (reusable pieces, e.g. AlarmCard, StatusBadge), `api/` (the ONLY place that calls the FastAPI backend), `types/` (shared TypeScript types, e.g. Alarm, Kid), `hooks/` (reusable data logic, e.g. useAlarms)
+- `docs/` — specs and session notes (e.g. `docs/specs/01-core-module.md`)
+
+Example: a new "list alarms" feature touches `api/alarms.py` → `core/scheduler.py` → `repository/alarms.py`, plus a test in `tests/`.
+
+## Commands
+
+- Install backend: `uv sync`
+- Run backend: `uv run fastapi dev backend/app/main.py`
+- Install frontend: `cd frontend && npm install`
+- Run frontend: `cd frontend && npm run dev`
+- Lint: `uv run ruff check .`
+- Apply DB migrations: `uv run alembic upgrade head`; create one: `uv run alembic revision --autogenerate -m "add quiet hours"`
+- Type check: `uv run mypy backend`
+- Tests: `uv run pytest`
+- Verify everything: `make check` (runs ruff + mypy + pytest; stops on first failure)
+
+Example: after any change, run `make check` and confirm it ends with all tests passing.
+
+## Rules and Prohibitions
+
+- **Database:** never write SQL or touch the DB outside `repository/`. Example: the scheduler calls `alarms_repo.get_upcoming(kid_id)`, never a raw query.
+- **Dependencies:** never add a new library without asking first and explaining why.
+- **Privacy:** kids' names, schedules and personal details never go to cloud AI models — only to local Ollama.
+- **Secrets:** the Telegram token and API keys live only in `.env`, which is never committed.
+- **Tests:** every new feature needs tests (positive case, edge case, invalid input).
+- **Surgical changes:** touch only what the task needs; no unrelated formatting or refactoring.
+- **Module boundaries:** API routes contain no business logic; core logic does not import FastAPI. Frontend components never call the backend directly, only through `frontend/src/api/` (e.g. AlarmCard uses useAlarms, which calls `api/alarms.ts`).
+
+## Workflow
+
+1. **Explore** — read the relevant code and docs first.
+2. **Plan** — state a short plan and wait for approval.
+3. **Execute** — make the minimal change.
+4. **Verify** — run `make check`; only say "done" when it is green.
+
+Example plan: "1. Add `Alarm` model in repository → 2. Add scheduler function → 3. Add tests → 4. Run make check."
