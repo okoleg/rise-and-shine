@@ -55,7 +55,7 @@ Example: after any change, run `make check` and confirm it ends with all tests p
 - **Secrets:** the Telegram token and API keys live only in `.env`, which is never committed.
 - **Tests:** every new feature needs tests (positive case, edge case, invalid input).
 - **Surgical changes:** touch only what the task needs; no unrelated formatting or refactoring.
-- **Pull requests:** every change goes through a PR. When opening a PR, request review from `@larchanka`. Never merge a PR (or push directly to `main`) until it has been reviewed and approved — even if asked to "do the next step"; the human merges.
+- **Pull requests:** every change goes through a PR. When opening a PR, request review from the assigned reviewer (given in the task prompt). Never merge a PR (or push directly to `main`) until it has been reviewed and approved — even if asked to "do the next step"; the human merges.
 - **Module boundaries:** API routes contain no business logic; core logic does not import FastAPI. Frontend components never call the backend directly, only through `frontend/src/api/` (e.g. AlarmCard uses useAlarms, which calls `api/alarms.ts`).
 
 ## Workflow
@@ -64,6 +64,6 @@ Example: after any change, run `make check` and confirm it ends with all tests p
 2. **Plan** — state a short plan and wait for approval.
 3. **Execute** — make the minimal change.
 4. **Verify** — run `make check`; only say "done" when it is green.
-5. **Review** — open a PR, request review from `@larchanka`, and stop. Do not merge until the review is approved.
+5. **Review** — open a PR, request review from the assigned reviewer (given in the task prompt), and stop. Do not merge until the review is approved.
 
 Example plan: "1. Add `Alarm` model in repository → 2. Add scheduler function → 3. Add tests → 4. Run make check."
