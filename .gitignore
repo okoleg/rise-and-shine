@@ -1,0 +1,18 @@
+# Secrets
+.env
+.env.*
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Local database
+*.db
+
+# Frontend
+node_modules/
+frontend/dist/
