@@ -85,3 +85,8 @@ def test_invalid_repeat_day_and_window_raise() -> None:
         make_alarm(repeat_days=frozenset({7}))
     with pytest.raises(ValueError, match="window must be positive"):
         get_due_events([make_alarm()], MONDAY_0700, window=timedelta(0))
+
+
+def test_time_with_trailing_newline_is_rejected() -> None:
+    with pytest.raises(InvalidAlarmError, match="expected HH:MM"):
+        make_alarm(time="07:00\n")

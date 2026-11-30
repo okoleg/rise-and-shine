@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 from datetime import time as TimeOfDay
 from typing import Protocol
 
-_TIME_PATTERN = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
+_TIME_PATTERN = re.compile(r"([01]\d|2[0-3]):([0-5]\d)")
 
 
 class InvalidAlarmError(ValueError):
@@ -30,7 +30,7 @@ class Alarm:
     def __post_init__(self) -> None:
         if not self.kid_name.strip():
             raise InvalidAlarmError(f"Alarm {self.id}: kid_name must not be empty")
-        if not _TIME_PATTERN.match(self.time):
+        if not _TIME_PATTERN.fullmatch(self.time):
             raise InvalidAlarmError(
                 f"Invalid alarm time {self.time!r}: expected HH:MM (00:00-23:59)"
             )
