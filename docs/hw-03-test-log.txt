@@ -1,0 +1,18 @@
+uv run ruff check .
+All checks passed!
+uv run mypy backend
+Success: no issues found in 20 source files
+uv run pytest
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/user/rise-and-shine
+configfile: pyproject.toml
+testpaths: backend/tests
+plugins: anyio-4.16.0, hypothesis-6.170.28
+collected 21 items
+
+backend/tests/test_health.py .                                           [  4%]
+backend/tests/test_scheduler.py .................                        [ 85%]
+backend/tests/test_scheduler_properties.py ...                           [100%]
+
+============================== 21 passed in 1.53s ==============================

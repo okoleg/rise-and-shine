@@ -5,7 +5,7 @@ See docs/specs/01-core-module.md.
 """
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from datetime import time as TimeOfDay
@@ -58,6 +58,13 @@ class AlarmEvent:
     scheduled_at: datetime
 
 
+def _days_between(first: date, last: date) -> Iterator[date]:
+    day = first
+    while day <= last:
+        yield day
+        day += timedelta(days=1)
+
+
 def get_due_events(
     alarms: Iterable[Alarm],
     now: datetime,
@@ -72,8 +79,9 @@ def get_due_events(
     for alarm in alarms:
         if not alarm.enabled:
             continue
-        # Check today and yesterday so a window crossing midnight still works.
-        for day in (now.date(), now.date() - timedelta(days=1)):
+        # Check every calendar day the window touches, so windows that cross
+        # midnight or span several days (e.g. laptop asleep) lose nothing.
+        for day in _days_between(start.date(), now.date()):
             scheduled_at = datetime.combine(day, alarm.time_of_day, now.tzinfo)
             if start < scheduled_at <= now and alarm.runs_on(day):
                 events.append(
