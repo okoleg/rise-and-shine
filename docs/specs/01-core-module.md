@@ -67,7 +67,7 @@ def get_due_events(
 
 An alarm is **due** when it is enabled and one of its occurrences falls inside the half-open window `(now - window, now]`.
 - An occurrence is the alarm's `time` on a calendar date whose weekday is in `repeat_days` (or any date if `repeat_days` is empty).
-- Both today's and yesterday's occurrence are checked, so a window that crosses midnight works. For example, an alarm at `23:59` on Sunday with `now` = Monday `00:00:30` and a 2-minute window is due, and the weekday check uses Sunday.
+- Every calendar day the window touches is checked, so a window that crosses midnight or spans several days (e.g. the laptop was asleep) loses no occurrence. For example, an alarm at `23:59` on Sunday with `now` = Monday `00:00:30` and a 2-minute window is due, and the weekday check uses Sunday.
 - An alarm whose time is **exactly** `now` is due. One at exactly `now - window` is not, so a caller polling every `window` gets each event only once.
 - Events are returned sorted by `scheduled_at`, then by `alarm_id`.
 - `window` must be positive, or the function raises `ValueError`.
@@ -89,7 +89,7 @@ Business logic never calls `datetime.now()` directly. Tests pass a fixed time, o
 ## Implementation steps
 
 1. Define `InvalidAlarmError`, plus the `Alarm` DTO with `__post_init__` validation and the `AlarmEvent` DTO.
-2. Implement `get_due_events`: check the window, skip disabled alarms, compute today's and yesterday's occurrence, filter by weekday and window, then sort.
+2. Implement `get_due_events`: check the window, skip disabled alarms, compute the occurrence on every day the window touches, filter by weekday and window, then sort.
 3. Add the `Clock` protocol, `SystemClock` and `get_due_events_now`.
 4. Add tests in `backend/tests/test_scheduler.py` covering the happy path, edge cases (exactly at `now`, crossing midnight, weekday filter, disabled) and invalid input (bad time, empty kid name), then run `make check`.
 
