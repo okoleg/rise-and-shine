@@ -5,6 +5,7 @@ requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.1",
     "fastapi[standard]>=0.165.0",
+    "pydantic-settings>=2.16.3",
     "sqlalchemy>=2.1.9",
 ]
 
@@ -12,6 +13,7 @@ dependencies = [
 dev = [
     "httpx>=0.29.0",
     "hypothesis>=6.170.28",
+    "import-linter>=2.17",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
@@ -25,3 +27,40 @@ strict = true
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests only: assert is how pytest checks (S101), and negative tests need
+# deliberately fake secrets (S105/S106). The S rules apply everywhere else.
+"backend/tests/**" = ["S101", "S105", "S106"]
+
+[tool.importlinter]
+root_packages = ["backend"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "core is pure: no DB, adapters, web framework or ORM"
+type = "forbidden"
+source_modules = ["backend.app.core"]
+forbidden_modules = [
+    "backend.app.repository",
+    "backend.app.services",
+    "backend.app.api",
+    "backend.app.models",
+    "backend.app.db",
+    "backend.app.config",
+    "backend.app.main",
+    "fastapi",
+    "sqlalchemy",
+    "pydantic",
+    "pydantic_settings",
+]
+
+[[tool.importlinter.contracts]]
+name = "layers: api -> services -> repository -> core"
+type = "layers"
+layers = [
+    "backend.app.api",
+    "backend.app.services",
+    "backend.app.repository",
+    "backend.app.core",
+]
