@@ -1,0 +1,46 @@
+uv run ruff check .
+All checks passed!
+uv run ruff check --select S .
+All checks passed!
+uv run mypy backend
+Success: no issues found in 27 source files
+uv run lint-imports
+
+╔══╗─────────▶╔╗ ╔╗      ╔╗◀───┐
+╚╣╠╝◀─────┐  ╔╝╚╗║║────▶╔╝╚╗   │
+ ║║   ╔══╦══╦╩╗╔╝║║  ╔╦═╩╗╔╝╔═╦══╗
+ ║║╔══╣╔╗║╔╗║╔╣║ ║║ ╔╬╣╔╗║║ ║│║╔═╝
+╔╣╠╣║║║╚╝║╚╝║║║╚╗║╚═╝║║║║║╚╗║═╣║
+╚══╩╩╩╣╔═╩══╩╝╚═╝╚═══╩╩╝╚╩═╩╩═╩╝
+  └──▶║║                    ▲ 
+      ╚╝────────────────────┘
+
+
+---------
+Contracts
+---------
+
+Analyzed 37 files, 46 dependencies.
+-----------------------------------
+
+core is pure: no DB, adapters, web framework or ORM KEPT
+layers: api -> services -> repository -> core KEPT
+
+Contracts: 2 kept, 0 broken.
+uv run pytest
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0
+rootdir: /home/user/rise-and-shine
+configfile: pyproject.toml
+testpaths: backend/tests
+plugins: anyio-4.16.0, hypothesis-6.170.28
+collected 36 items
+
+backend/tests/test_config.py ...                                         [  8%]
+backend/tests/test_health.py .                                           [ 11%]
+backend/tests/test_phrases.py ....                                       [ 22%]
+backend/tests/test_redaction.py ........                                 [ 44%]
+backend/tests/test_scheduler.py .................                        [ 91%]
+backend/tests/test_scheduler_properties.py ...                           [100%]
+
+============================== 36 passed in 2.27s ==============================
