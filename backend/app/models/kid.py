@@ -9,3 +9,5 @@ class Kid(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100))
+    # Comma-separated interests, e.g. "dinosaurs,space"; empty if unknown.
+    interests: Mapped[str] = mapped_column(String(500), default="", server_default="")

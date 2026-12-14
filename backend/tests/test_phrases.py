@@ -2,7 +2,12 @@ from datetime import datetime
 
 import pytest
 
-from backend.app.core.phrases import EmptyPhraseError, PhraseRequest, phrase_for_event
+from backend.app.core.phrases import (
+    EmptyPhraseError,
+    GeneratedPhrase,
+    PhraseRequest,
+    phrase_for_event,
+)
 from backend.app.core.scheduler import AlarmEvent
 from backend.tests.fakes import FakePhraseGenerator
 
@@ -12,7 +17,9 @@ AT = datetime(2026, 12, 7, 7, 0)
 def test_phrase_comes_from_the_generator_port() -> None:
     generator = FakePhraseGenerator("Good morning, Sam!")
     event = AlarmEvent(1, "Sam", "Pancakes are waiting", AT)
-    assert phrase_for_event(event, generator) == "Good morning, Sam!"
+    assert phrase_for_event(event, generator) == GeneratedPhrase(
+        "Good morning, Sam!", "cheerful"
+    )
     assert generator.requests == [PhraseRequest("Sam", "Pancakes are waiting", AT)]
 
 

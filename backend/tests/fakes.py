@@ -1,4 +1,4 @@
-from backend.app.core.phrases import PhraseRequest
+from backend.app.core.phrases import GeneratedPhrase, PhraseRequest
 
 
 class FakePhraseGenerator:
@@ -8,6 +8,6 @@ class FakePhraseGenerator:
         self.phrase = phrase
         self.requests: list[PhraseRequest] = []
 
-    def generate(self, request: PhraseRequest) -> str:
+    def generate(self, request: PhraseRequest) -> GeneratedPhrase:
         self.requests.append(request)
-        return self.phrase
+        return GeneratedPhrase(text=self.phrase, tone="cheerful")

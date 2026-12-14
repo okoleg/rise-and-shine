@@ -53,4 +53,37 @@ Example: instead of a buzzer at 7:00, Sam hears: "Good morning, Sam! Did you kno
 
 ## Quick Start
 
-To be filled in once the skeleton exists. The check command will be documented here and in AGENTS.md (e.g. `make check`).
+```bash
+uv sync                      # backend dependencies
+cp .env.example .env         # then edit .env (never commit it)
+uv run alembic upgrade head  # create the SQLite database
+make check                   # lint, security lint, types, import boundaries, tests
+```
+
+### Run with a local model (Ollama, default)
+
+Kids' data only ever goes to the local model.
+
+```bash
+ollama pull qwen2.5:7b
+ollama serve                                  # if it isn't already running
+uv run python -m backend.scripts.demo_phrase  # one phrase for a sample kid
+```
+
+Defaults: `LLM_BASE_URL=http://localhost:11434/v1`, `LLM_MODEL=qwen2.5:7b`, no API key.
+
+### Switch to a cloud model (optional backup)
+
+Set these in `.env` (any OpenAI-compatible API):
+
+```
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_MODEL=gpt-4o-mini
+LLM_API_KEY=your-key
+```
+
+With a non-local URL the app logs a warning and redacts secrets from everything it sends.
+
+### Tests without an API key
+
+`make check` runs fully offline: LLM tests use a fake OpenAI-compatible server (a mock HTTP transport), so no Ollama, network or key is needed, locally or in CI.
