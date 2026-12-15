@@ -30,13 +30,13 @@ def completion(
     }
 
 
-def phrase_json(phrase: str = "Good morning, Sam! Dinosaurs are waking up too!", **extra: Any) -> str:
+def phrase_json(phrase: str = "Good morning, Max! Dinosaurs are waking up too!", **extra: Any) -> str:
     body = {
-        "reasoning": "Sam likes dinosaurs.",
+        "reasoning": "Max likes dinosaurs.",
         "phrase": phrase,
         "tone": "cheerful",
         "fun_fact": "T-Rex had teeth as big as bananas.",
-        "kid_name_used": "Sam",
+        "kid_name_used": "Max",
     }
     body.update(extra)
     return json.dumps(body)

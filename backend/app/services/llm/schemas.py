@@ -17,6 +17,10 @@ from pydantic import (
 
 from backend.app.core.phrases import GeneratedPhrase
 
+# Emoji and pictographs (plus the joiner/variation selector that glue them):
+# the phrase is read aloud by text-to-speech, where these sound wrong.
+_EMOJI = re.compile(r"[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]")
+
 
 def normalize_whitespace(text: str) -> str:
     return " ".join(text.split())
@@ -45,6 +49,13 @@ class WakeUpPhrase(BaseModel):
     @classmethod
     def _normalize(cls, value: Any) -> Any:
         return normalize_whitespace(value) if isinstance(value, str) else value
+
+    @field_validator("phrase", "fun_fact")
+    @classmethod
+    def _no_emoji(cls, value: str | None) -> str | None:
+        if value is not None and _EMOJI.search(value):
+            raise ValueError("must not contain emoji: the text is read aloud by text-to-speech")
+        return value
 
     @model_validator(mode="after")
     def _names_match_the_requested_kid(self, info: ValidationInfo) -> "WakeUpPhrase":

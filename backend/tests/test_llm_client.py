@@ -20,7 +20,7 @@ from backend.tests.llm_fakes import (
 )
 
 REQUEST = PhraseRequest(
-    kid_name="Sam",
+    kid_name="Max",
     reminder="Time to get up",
     scheduled_at=datetime(2026, 12, 7, 7, 0),
     other_kid_names=frozenset({"Mia"}),
@@ -44,7 +44,7 @@ def test_valid_structured_output_maps_to_domain_result() -> None:
     result = make_generator(server).generate(REQUEST)
 
     assert result == GeneratedPhrase(
-        text="Good morning, Sam! Dinosaurs are waking up too!",
+        text="Good morning, Max! Dinosaurs are waking up too!",
         tone="cheerful",
         fun_fact="T-Rex had teeth as big as bananas.",
     )
@@ -65,10 +65,27 @@ def test_validation_retry_sends_the_error_back_and_succeeds() -> None:
     )
     result = make_generator(server).generate(REQUEST)
 
-    assert result.text.startswith("Good morning, Sam!")
+    assert result.text.startswith("Good morning, Max!")
     feedback = server.requests[1]["messages"][-1]
     assert feedback["role"] == "user"
-    assert "must contain the kid's name 'Sam'" in feedback["content"]
+    assert "must contain the kid's name 'Max'" in feedback["content"]
+
+
+def test_emoji_answer_is_retried_with_a_plain_text_hint() -> None:
+    server = FakeLLMServer(
+        ok(completion(phrase_json("Good morning, Max! \U0001f996"))),
+        ok(completion(phrase_json())),
+    )
+    assert make_generator(server).generate(REQUEST).text.startswith("Good morning, Max!")
+    assert "must not contain emoji" in server.requests[1]["messages"][-1]["content"]
+
+
+def test_prompt_asks_for_plain_words_and_one_call_per_tool() -> None:
+    server = FakeLLMServer(ok(completion(phrase_json())))
+    make_generator(server).generate(REQUEST)
+    system = server.requests[0]["messages"][0]["content"]
+    assert "no emoji" in system
+    assert "at most once" in system
 
 
 def test_invalid_json_is_retried() -> None:
@@ -79,7 +96,7 @@ def test_invalid_json_is_retried() -> None:
 
 # c) retries exhausted -> LLMContractError
 def test_validation_retries_exhausted_raise_contract_error() -> None:
-    bad = ok(completion(phrase_json("Good morning, Sam and Mia!")))
+    bad = ok(completion(phrase_json("Good morning, Max and Mia!")))
     server = FakeLLMServer(bad, bad, bad)
     with pytest.raises(LLMContractError, match="after 3 attempts"):
         make_generator(server).generate(REQUEST)
@@ -89,10 +106,10 @@ def test_validation_retries_exhausted_raise_contract_error() -> None:
 # d) finish_reason "length" and refusal
 def test_length_cut_off_is_retried_with_a_shorter_answer_hint() -> None:
     server = FakeLLMServer(
-        ok(completion('{"reasoning": "Sam li', finish_reason="length")),
+        ok(completion('{"reasoning": "Max li', finish_reason="length")),
         ok(completion(phrase_json())),
     )
-    assert make_generator(server).generate(REQUEST).text.startswith("Good morning, Sam!")
+    assert make_generator(server).generate(REQUEST).text.startswith("Good morning, Max!")
     assert "cut off" in server.requests[1]["messages"][-1]["content"]
 
 
@@ -149,7 +166,7 @@ def test_cloud_url_warns_and_redacts_outgoing_text(caplog: pytest.LogCaptureFixt
     generator = make_generator(
         server, llm_base_url="https://api.example.com/v1", llm_api_key="sk-cloudkey1234567890"
     )
-    request = PhraseRequest("Sam", "wifi password=hunter2", datetime(2026, 12, 7, 7, 0))
+    request = PhraseRequest("Max", "wifi password=hunter2", datetime(2026, 12, 7, 7, 0))
     generator.generate(request)
 
     assert "not local" in caplog.text

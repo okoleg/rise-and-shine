@@ -31,7 +31,7 @@ def main() -> None:
     with Session(engine) as session:
         session.add_all(
             [
-                Kid(id=1, name="Sam", interests="dinosaurs, space"),
+                Kid(id=1, name="Max", interests="dinosaurs, space"),
                 Kid(id=2, name="Mia", interests="football"),
                 Alarm(kid_id=1, time=f"{now:%H:%M}", message="Time to get up, pancakes!"),
                 Alarm(kid_id=1, time="12:30", message="Lunch time"),
@@ -43,7 +43,7 @@ def main() -> None:
         generator = OpenAICompatiblePhraseGenerator(
             settings, tools=ToolRegistry(session, now.date())
         )
-        event = AlarmEvent(1, "Sam", "Time to get up, pancakes!", now)
+        event = AlarmEvent(1, "Max", "Time to get up, pancakes!", now)
         result = phrase_for_event(
             event, generator, kid_id=1, other_kid_names=frozenset({"Mia"})
         )
