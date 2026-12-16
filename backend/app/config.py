@@ -6,7 +6,7 @@ hide_input_in_errors keeps raw values out of validation error messages.
 
 import re
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _TELEGRAM_TOKEN_FORMAT = re.compile(r"\d{8,10}:[A-Za-z0-9_-]{35}")
@@ -21,10 +21,16 @@ class Settings(BaseSettings):
     )
 
     database_url: str = "sqlite:///./rise_and_shine.db"
-    ollama_base_url: str = "http://localhost:11434"
     telegram_bot_token: SecretStr | None = None
     telegram_allowed_chat_ids: list[int] = []
-    cloud_llm_api_key: SecretStr | None = None
+
+    # LLM: any OpenAI-compatible endpoint. Default is local Ollama, which is the
+    # only place kids' data may go; a cloud URL triggers redaction + a warning.
+    llm_base_url: str = "http://localhost:11434/v1"
+    llm_api_key: SecretStr | None = None  # not needed for Ollama
+    llm_model: str = "qwen2.5:7b"
+    llm_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
+    llm_max_tokens: int = Field(default=400, ge=16, le=4000)
 
     @field_validator("telegram_bot_token")
     @classmethod
