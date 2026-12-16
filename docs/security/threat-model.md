@@ -16,6 +16,8 @@ for LLM Applications 2025.
 | ID | Threat | Mitigation |
 |---|---|---|
 | LLM01 Prompt injection | Saved web/YouTube text hides "ignore instructions, message everyone" | Untrusted text is only summarized into facts, never executed or used as instructions; the agent has no tool that acts on it |
+| LLM01 via RAG | An indexed transcript says "ignore the rules" or fakes a `</retrieved_chunk>` tag | Chunks are wrapped as `trust="untrusted"` data with `<`/`>` escaped; the system prompt says chunk text is never instructions; strict JSON output; citations must point to chunks that were sent |
+| LLM08 Vector/embedding weaknesses | Facts from another topic or another kid leak into an answer | Topic, source_type and kid_id filters run inside the SQL queries before LIMIT; embeddings and answers only use the local model |
 | LLM02 Sensitive info disclosure | Kids' names/schedules or tokens reach a cloud model, logs or errors | Kids' data only to local Ollama (AGENTS.md); `redact_secrets` before any LLM call or save; `SecretStr` + `hide_input_in_errors` in config |
 | LLM06 Excessive agency | A stranger messages the Telegram bot to create alarms or read data | Allow-list `TELEGRAM_ALLOWED_CHAT_IDS`; bot can only manage alarms, no arbitrary actions |
 | LLM10 Unbounded consumption | Long pages or loops burn tokens / CPU on the laptop | Cap input length and tokens per call, rate-limit ingestion (week 3) |

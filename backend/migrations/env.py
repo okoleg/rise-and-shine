@@ -3,7 +3,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-from backend.app.db import DATABASE_URL
+from backend.app.db import DATABASE_URL, configure_sqlite
 from backend.app.models import Base
 
 # this is the Alembic Config object, which provides
@@ -21,6 +21,15 @@ if config.config_file_name is not None:
 # target_metadata = mymodel.Base.metadata
 target_metadata = Base.metadata
 config.set_main_option("sqlalchemy.url", DATABASE_URL)
+
+
+def include_object(obj: object, name: str | None, type_: str, *_: object) -> bool:
+    """FTS5 / sqlite-vec virtual tables (and their shadow tables) are managed by
+    hand in migrations; autogenerate must not try to drop them."""
+    return not (
+        type_ == "table" and name and name.startswith(("chunks_fts", "chunks_vec"))
+    )
+
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
@@ -59,15 +68,31 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
-        poolclass=pool.NullPool,
+    # Tests (and tools) may pass an open connection via config.attributes.
+    given = config.attributes.get("connection")
+    if given is not None:
+        context.configure(
+            connection=given,
+            target_metadata=target_metadata,
+            include_object=include_object,
+        )
+        with context.begin_transaction():
+            context.run_migrations()
+        return
+
+    connectable = configure_sqlite(
+        engine_from_config(
+            config.get_section(config.config_ini_section, {}),
+            prefix="sqlalchemy.",
+            poolclass=pool.NullPool,
+        )
     )
 
     with connectable.connect() as connection:
         context.configure(
-            connection=connection, target_metadata=target_metadata
+            connection=connection,
+            target_metadata=target_metadata,
+            include_object=include_object,
         )
 
         with context.begin_transaction():

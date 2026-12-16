@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=30.0, gt=0, le=300)
     llm_max_tokens: int = Field(default=400, ge=16, le=4000)
 
+    # RAG embeddings (local Ollama only). The vector table is created with this
+    # size; changing the model means a new migration + full re-index (ADR 0002).
+    embedding_model: str = "nomic-embed-text"
+    embedding_dimensions: int = Field(default=768, ge=8, le=4096)
+
     @field_validator("telegram_bot_token")
     @classmethod
     def _check_telegram_token(cls, value: SecretStr | None) -> SecretStr | None:

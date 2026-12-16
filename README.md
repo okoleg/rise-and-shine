@@ -72,6 +72,32 @@ uv run python -m backend.scripts.demo_phrase  # one phrase for a sample kid
 
 Defaults: `LLM_BASE_URL=http://localhost:11434/v1`, `LLM_MODEL=qwen2.5:7b`, no API key.
 
+### Ask questions about saved facts (hybrid RAG)
+
+Facts live in the same SQLite file: keyword search (FTS5) and vector search
+(sqlite-vec) are fused with Reciprocal Rank Fusion, and the local model answers
+only from the retrieved chunks, citing chunk ids. Design: `docs/adr/0002-hybrid-rag-in-one-sqlite-file.md`.
+
+```bash
+ollama pull nomic-embed-text                  # embeddings (768 dimensions)
+ollama pull qwen2.5:7b                        # answers
+uv run alembic upgrade head
+
+# index a local file or a YouTube link (same content twice = no new rows)
+uv run python -m backend.scripts.index data/samples/dinosaurs.md --topic dinosaurs
+uv run python -m backend.scripts.index data/samples/space.md --topic space
+uv run python -m backend.scripts.index "https://www.youtube.com/watch?v=VIDEO_ID" --topic dinosaurs --title "T-Rex facts"
+
+# ask: prints the keyword, vector and fused lists, then the grounded answer
+uv run python -m backend.scripts.ask "what did T-Rex eat?" --topic dinosaurs
+
+# remove a source and all its chunks
+uv run python -m backend.scripts.index --delete data/samples/space.md
+```
+
+RAG uses only a local model: with a cloud `LLM_BASE_URL` the index and ask
+commands refuse to run. Changing `EMBEDDING_MODEL` requires a re-index (see ADR 0002).
+
 ### Switch to a cloud model (optional backup)
 
 Set these in `.env` (any OpenAI-compatible API):
@@ -87,3 +113,12 @@ With a non-local URL the app logs a warning and redacts secrets from everything 
 ### Tests without an API key
 
 `make check` runs fully offline: LLM tests use a fake OpenAI-compatible server (a mock HTTP transport), so no Ollama, network or key is needed, locally or in CI.
+
+## Future
+
+- **Telegram:** a parent pastes a YouTube link or a note to the bot; the bot
+  calls the same `index_source` function the CLI uses, and kids' questions go
+  through the same hybrid search and grounded answer.
+- **Tracing:** run Langfuse or Arize Phoenix locally (no cloud) and trace each
+  question: the query, the keyword / vector / fused lists, the prompt sent, the
+  answer received and the timing of every step.
