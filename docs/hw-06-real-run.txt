@@ -1,0 +1,124 @@
+Real run on macOS, local Ollama; fresh temporary SQLite database.
+Base commit: dd7dfe6 plus local citation validation fix.
+LLM: qwen2.5:7b; embeddings: nomic-embed-text.
+DATABASE_URL=sqlite:////var/folders/vg/yfz4chnn0_j_f1jbyf49c3j00000gn/T/rise-and-shine-real-run-ynw3_56t/real-run.db
+LLM_BASE_URL=http://localhost:11434/v1
+
+$ uv run alembic upgrade head
+INFO  [alembic.runtime.migration] Context impl SQLiteImpl.
+INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> eb13af6bc523, create kids table
+INFO  [alembic.runtime.migration] Running upgrade eb13af6bc523 -> b5d6a602fee5, add kid interests and alarms table
+INFO  [alembic.runtime.migration] Running upgrade b5d6a602fee5 -> b535e9ae8d03, add rag documents chunks fts and vec
+Exit code: 0
+
+$ uv run python -m backend.scripts.index data/samples/dinosaurs.md --topic dinosaurs
+INFO rise_and_shine.rag: rag index indexed uri=file:///Users/ok/Documents/WORKSPACE/GitHub/Rise-And-Shine/data/samples/dinosaurs.md chunks=3
+indexed: file:///Users/ok/Documents/WORKSPACE/GitHub/Rise-And-Shine/data/samples/dinosaurs.md (3 chunks)
+Exit code: 0
+
+$ uv run python -m backend.scripts.index data/samples/space.md --topic space
+INFO rise_and_shine.rag: rag index indexed uri=file:///Users/ok/Documents/WORKSPACE/GitHub/Rise-And-Shine/data/samples/space.md chunks=3
+indexed: file:///Users/ok/Documents/WORKSPACE/GitHub/Rise-And-Shine/data/samples/space.md (3 chunks)
+Exit code: 0
+
+$ uv run python -m backend.scripts.index data/samples/dinosaurs.md --topic dinosaurs
+INFO rise_and_shine.rag: rag index unchanged uri=file:///Users/ok/Documents/WORKSPACE/GitHub/Rise-And-Shine/data/samples/dinosaurs.md
+unchanged: file:///Users/ok/Documents/WORKSPACE/GitHub/Rise-And-Shine/data/samples/dinosaurs.md (0 chunks)
+Exit code: 0
+
+$ uv run python -m backend.scripts.index 'https://www.youtube.com/watch?v=PFRcEXIpBe0' --topic dinosaurs
+INFO rise_and_shine.rag: rag index indexed uri=https://www.youtube.com/watch?v=PFRcEXIpBe0 chunks=23
+indexed: https://www.youtube.com/watch?v=PFRcEXIpBe0 (23 chunks)
+Exit code: 0
+
+$ uv run python -m backend.scripts.ask 'what did Tyrannosaurus eat? Edmontosaurus?' --topic dinosaurs
+== keyword (FTS5 bm25, lower is better) ==
+ 1. chunk    1  bm25=-7.359
+ 2. chunk   15  bm25=-4.043
+ 3. chunk   25  bm25=-3.220
+ 4. chunk   26  bm25=-2.600
+ 5. chunk   17  bm25=-1.430
+ 6. chunk   11  bm25=-1.359
+ 7. chunk   27  bm25=-1.351
+ 8. chunk   23  bm25=-0.000
+ 9. chunk   16  bm25=-0.000
+10. chunk   28  bm25=-0.000
+== vector (sqlite-vec cosine distance, lower is better) ==
+ 1. chunk    2  distance=0.2966
+ 2. chunk    1  distance=0.3061
+ 3. chunk   28  distance=0.3490
+ 4. chunk   25  distance=0.3589
+ 5. chunk   15  distance=0.3601
+ 6. chunk   26  distance=0.3648
+ 7. chunk    3  distance=0.3919
+ 8. chunk   29  distance=0.3925
+ 9. chunk   10  distance=0.4016
+10. chunk   27  distance=0.4045
+== fused (RRF k=60, higher is better) ==
+ 1. chunk    1  rrf=0.03252  kw#1 vec#2  [Article: Dinosaur Facts | Section: Tyrannosaurus rex | Topic: dinosaurs | Part 1]
+ 2. chunk   15  rrf=0.03151  kw#2 vec#5  [Video: YouTube PFRcEXIpBe0 | Topic: dinosaurs | Part 9]
+ 3. chunk   25  rrf=0.03150  kw#3 vec#4  [Video: YouTube PFRcEXIpBe0 | Topic: dinosaurs | Part 19]
+ 4. chunk   26  rrf=0.03078  kw#4 vec#6  [Video: YouTube PFRcEXIpBe0 | Topic: dinosaurs | Part 20]
+ 5. chunk   28  rrf=0.03016  kw#10 vec#3  [Video: YouTube PFRcEXIpBe0 | Topic: dinosaurs | Part 22]
+INFO rise_and_shine.llm: llm call model=qwen2.5:7b latency_ms=18305 input_tokens=2043 output_tokens=106 finish_reason=stop
+== grounded answer ==
+{
+  "answer": "Tyrannosaurus rex ate meat, like Edmontosaurus. It hunted and scavenged other dinosaurs, including Edmontosaurus, which was a plant-eating dinosaur.",
+  "citations": [
+    {
+      "chunk_id": 1,
+      "quote": "It was a meat eater. It hunted and scavenged other dinosaurs such as Triceratops and Edmontosaurus."
+    }
+  ],
+  "insufficient_evidence": false
+}
+Exit code: 0
+
+$ uv run python -m backend.scripts.ask 'What evidence suggests tyrannosaurs lived in groups?' --topic dinosaurs --source-type youtube
+== keyword (FTS5 bm25, lower is better) ==
+ 1. chunk   28  bm25=-5.148
+ 2. chunk   24  bm25=-3.305
+ 3. chunk   25  bm25=-2.942
+ 4. chunk   26  bm25=-2.492
+ 5. chunk   29  bm25=-1.943
+ 6. chunk   27  bm25=-1.913
+ 7. chunk    9  bm25=-0.853
+ 8. chunk   21  bm25=-0.845
+ 9. chunk    7  bm25=-0.844
+10. chunk   20  bm25=-0.838
+== vector (sqlite-vec cosine distance, lower is better) ==
+ 1. chunk   28  distance=0.2078
+ 2. chunk   27  distance=0.2563
+ 3. chunk   29  distance=0.2597
+ 4. chunk   25  distance=0.2858
+ 5. chunk   26  distance=0.3050
+ 6. chunk   10  distance=0.3425
+ 7. chunk   24  distance=0.3511
+ 8. chunk   15  distance=0.3638
+ 9. chunk   22  distance=0.3708
+10. chunk   21  distance=0.3713
+== fused (RRF k=60, higher is better) ==
+ 1. chunk   28  rrf=0.03279  kw#1 vec#1  [Video: YouTube PFRcEXIpBe0 | Topic: dinosaurs | Part 22]
+ 2. chunk   25  rrf=0.03150  kw#3 vec#4  [Video: YouTube PFRcEXIpBe0 | Topic: dinosaurs | Part 19]
+ 3. chunk   27  rrf=0.03128  kw#6 vec#2  [Video: YouTube PFRcEXIpBe0 | Topic: dinosaurs | Part 21]
+ 4. chunk   29  rrf=0.03126  kw#5 vec#3  [Video: YouTube PFRcEXIpBe0 | Topic: dinosaurs | Part 23]
+ 5. chunk   24  rrf=0.03105  kw#2 vec#7  [Video: YouTube PFRcEXIpBe0 | Topic: dinosaurs | Part 18]
+INFO rise_and_shine.llm: llm call model=qwen2.5:7b latency_ms=18058 input_tokens=2149 output_tokens=176 finish_reason=stop
+== grounded answer ==
+{
+  "answer": "Scientists found bones of different sizes of tyrannosaurs together, suggesting they might have been family members. Also, multiple sites showed tyrannosaurs died together, like in a flood, which is very rare for predators. This makes scientists think tyrannosaurs could have hunted in groups.",
+  "citations": [
+    {
+      "chunk_id": 28,
+      "quote": "The chances of individual tyrannosaurs all ending up together are almost nil. And the age spread almost screams or mandates, interpreting it as a family."
+    },
+    {
+      "chunk_id": 27,
+      "quote": "So, we, of course, sampled the bones and voila. They all had the exact same rare earth fingerprint. So, they definitely died in the same lake at the same time."
+    }
+  ],
+  "insufficient_evidence": false
+}
+Exit code: 0
+

@@ -75,6 +75,36 @@ def test_answer_without_citations_must_flag_insufficient_evidence() -> None:
     assert _answerer(server).answer("q", CHUNKS).insufficient_evidence
 
 
+def test_insufficient_evidence_with_empty_citations_is_accepted() -> None:
+    unsure = _answer(12, answer="I don't know.", citations=[], insufficient_evidence=True)
+    server = FakeLLMServer(ok(completion(unsure)))
+    answer = _answerer(server).answer("q", CHUNKS)
+    assert answer.insufficient_evidence
+    assert answer.citations == ()
+    assert len(server.requests) == 1
+
+
+def test_insufficient_evidence_with_citations_is_retried_then_accepted() -> None:
+    invalid = _answer(12, answer="I don't know.", insufficient_evidence=True)
+    corrected = _answer(12, answer="I don't know.", citations=[], insufficient_evidence=True)
+    server = FakeLLMServer(ok(completion(invalid)), ok(completion(corrected)))
+    answer = _answerer(server).answer("q", CHUNKS)
+    assert answer.insufficient_evidence
+    assert answer.citations == ()
+    assert len(server.requests) == 2
+    assert "insufficient evidence requires empty citations" in (
+        server.requests[1]["messages"][-1]["content"]
+    )
+
+
+def test_insufficient_evidence_with_citations_twice_raises_contract_error() -> None:
+    invalid = _answer(12, answer="I don't know.", insufficient_evidence=True)
+    server = FakeLLMServer(ok(completion(invalid)), ok(completion(invalid)))
+    with pytest.raises(LLMContractError, match="contract"):
+        _answerer(server).answer("q", CHUNKS)
+    assert len(server.requests) == 2
+
+
 def test_chunks_are_wrapped_as_untrusted_and_cannot_break_out() -> None:
     evil = RetrievedChunk(
         3,

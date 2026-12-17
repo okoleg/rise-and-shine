@@ -49,6 +49,8 @@ class GroundedAnswerSchema(BaseModel):
 
     @model_validator(mode="after")
     def _citations_match_sent_chunks(self, info: ValidationInfo) -> Self:
+        if self.insufficient_evidence and self.citations:
+            raise ValueError("insufficient evidence requires empty citations")
         allowed: set[int] = set((info.context or {}).get("allowed_ids", ()))
         unknown = sorted({c.chunk_id for c in self.citations} - allowed)
         if unknown:
