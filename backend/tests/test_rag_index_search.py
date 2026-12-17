@@ -7,6 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from backend.app.core.retrieval import SearchFilters, SearchQuery
+from backend.app.models import Kid
 from backend.app.repository import rag as rag_repo
 from backend.app.services.rag.indexer import IndexResult, delete_source, index_source
 from backend.app.services.rag.search import HybridRetriever
@@ -142,6 +143,27 @@ def test_source_type_and_kid_filters(rag_session: Session) -> None:
     shared = retriever.retrieve(SearchQuery("T-Rex", filters=SearchFilters(kid_id=7)))
     assert len(shared) == 2  # kid filter keeps shared (kid_id NULL) facts
 
+
+
+def test_kid_private_facts_are_isolated(rag_session: Session) -> None:
+    rag_session.add_all([Kid(id=1, name="Max"), Kid(id=2, name="Mia")])
+    rag_session.commit()
+    embedder = FakeEmbedding()
+    for uri, kid_id in (("mem://max", 1), ("mem://mia", 2), ("mem://shared", None)):
+        index_source(
+            rag_session,
+            _source(uri, f"# {uri}\n\nT-Rex fact saved at {uri}."),
+            topic="dinosaurs",
+            embedder=embedder,
+            embedding_model=MODEL,
+            kid_id=kid_id,
+        )
+    retriever = HybridRetriever(rag_session, embedder)
+    trace = retriever.search(SearchQuery("T-Rex fact", filters=SearchFilters(kid_id=2)))
+    sources = {c.metadata["source"] for c in trace.fused}
+    assert sources == {"mem://mia", "mem://shared"}  # never Max's private fact
+    # isolation holds inside each SQL channel, not only after fusion
+    assert len(trace.keyword) == 2 and len(trace.vector) == 2
 
 def test_exact_term_found_by_keyword_channel(rag_session: Session) -> None:
     embedder = FakeEmbedding()
