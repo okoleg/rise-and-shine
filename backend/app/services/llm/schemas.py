@@ -16,6 +16,7 @@ from pydantic import (
 )
 
 from backend.app.core.phrases import GeneratedPhrase
+from backend.app.services.llm.structured import json_schema_format
 
 # Emoji and pictographs (plus the joiner/variation selector that glue them):
 # the phrase is read aloud by text-to-speech, where these sound wrong.
@@ -79,11 +80,4 @@ class WakeUpPhrase(BaseModel):
 
 def response_format() -> dict[str, Any]:
     """OpenAI-style json_schema response format (Ollama maps it to `format`)."""
-    return {
-        "type": "json_schema",
-        "json_schema": {
-            "name": "WakeUpPhrase",
-            "strict": True,
-            "schema": WakeUpPhrase.model_json_schema(),
-        },
-    }
+    return json_schema_format(WakeUpPhrase)
